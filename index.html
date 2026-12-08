@@ -136,9 +136,78 @@
 
     window.addEventListener("pointerup", () => { lastX = null; });
 
-    function drawStar(cx, cy, rOuter, rInner) {
+       function drawStar(cx, cy, rOuter, rInner) {
       ctx.save();
       ctx.translate(cx, cy);
       ctx.beginPath();
       for (let i = 0; i < 10; i++) {
-        const r = i % 2 === 0 ? rOuter :
+        const r = i % 2 === 0 ? rOuter : rInner;
+        const a = i * (Math.PI / 5) - Math.PI / 2;
+        i === 0 ? ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fillStyle = "#ffe066";
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function loop(t) {
+      ctx.clearRect(0, 0, w, h);
+      rot += speed;
+      speed += (0.012 - speed) * 0.03;
+
+      const treeH = Math.min(h * 0.5, 420);
+      const trunkH = treeH * 0.14;
+      const maxR = Math.min(w * 0.34, 190);
+      const topY = h * 0.16;
+
+      drawStar(w / 2, topY - 14, 16, 7);
+
+      const list = particles.map((p) => {
+        const a = p.angle + rot;
+        const r = p.radiusFactor * maxR;
+        const x3 = Math.cos(a) * r, z3 = Math.sin(a) * r;
+        const yBase = p.type === "tree" ? topY + p.progress * treeH : topY + treeH + p.progress * trunkH;
+        const scale = (z3 + maxR * 1.7) / (maxR * 2.7);
+        return { x: w / 2 + x3, y: yBase + z3 * 0.16, z: z3, scale, p };
+      }).sort((a, b) => a.z - b.z);
+
+      for (const item of list) {
+        const blink = 0.55 + 0.45 * Math.sin(t * 0.004 + item.p.phase);
+        ctx.globalAlpha = Math.max(0.2, blink * item.scale);
+        ctx.fillStyle = item.p.color;
+        ctx.beginPath();
+        ctx.arc(item.x, item.y, item.p.size * item.scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.globalAlpha = 0.8;
+      ctx.fillStyle = "#ffffff";
+      for (const s of snows) {
+        s.y += s.vy; s.x += s.vx;
+        if (s.y > h) { s.y = -4; s.x = Math.random() * w; }
+        if (s.x > w) s.x = 0;
+        if (s.x < 0) s.x = w;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.06; sp.life -= 0.025;
+        if (sp.life <= 0) { sparks.splice(i, 1); continue; }
+        ctx.globalAlpha = sp.life;
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 2.5 * sp.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
+ 
