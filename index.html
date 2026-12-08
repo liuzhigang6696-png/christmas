@@ -7,7 +7,7 @@
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      background: radial-gradient(circle at 50% 75%, #11223a 0%, #060b14 55%, #020408 100%);
+      background: radial-gradient(circle at 50% 70%, #162b49 0%, #070d19 65%, #020408 100%);
       overflow: hidden;
       height: 100vh;
       display: flex;
@@ -30,209 +30,115 @@
     h1 {
       font-size: clamp(1.9rem, 6vw, 3.2rem);
       letter-spacing: 3px;
-      background: linear-gradient(90deg, #fff3b0, #ffd166, #ff8fab, #ffe5ec);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 0 18px rgba(255, 200, 120, 0.45));
+      color: #ffd166;
+      text-shadow: 0 0 18px rgba(255, 209, 102, 0.5);
     }
     p {
       margin-top: 10px;
       font-size: clamp(0.95rem, 3.5vw, 1.15rem);
-      color: rgba(255, 255, 255, 0.85);
+      color: rgba(255, 255, 255, 0.88);
       letter-spacing: 2px;
     }
     .tip {
-      margin-top: 14px;
+      margin-top: 12px;
       font-size: 0.78rem;
       color: rgba(255, 255, 255, 0.45);
-      letter-spacing: 1px;
     }
   </style>
 </head>
 <body>
   <canvas id="scene"></canvas>
   <div class="card">
-    <!-- 这里可以改成你想写的名字和祝福语 -->
     <h1>Merry Christmas 🎄</h1>
     <p>愿这个冬天，所有美好都如期而至 ✨</p>
-    <div class="tip">轻触屏幕释放星光 · 左右滑动控制旋转</div>
+    <div class="tip">轻触放烟花 · 左右滑调转速</div>
   </div>
 
   <script>
     const canvas = document.getElementById("scene");
     const ctx = canvas.getContext("2d");
-    let w, h, dpr;
+    let w = window.innerWidth;
+    let h = window.innerHeight;
 
     function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = window.innerWidth;
-      h = window.innerHeight;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-      canvas.style.width = w + "px";
-      canvas.style.height = h + "px";
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
     }
     window.addEventListener("resize", resize);
     resize();
 
-    // 1. 圣诞树主体粒子（加密到 1400 颗，含螺旋灯带与树叶填充）
     const particles = [];
-    const treeCount = 1350;
-    const leafColors = ["#2dc653", "#4ad66d", "#6ede8a", "#92e6a7", "#ffd166", "#ff4d6d", "#4cc9f0", "#ffffff"];
+    const palette = ["#ff4d6d", "#ffd166", "#06d6a0", "#4cc9f0", "#ffffff", "#ff9f1c"];
 
-    for (let i = 0; i < treeCount; i++) {
-      const progress = Math.pow(i / treeCount, 0.88); // 顶部略尖、底部更饱满
-      const isRibbon = i % 5 === 0; // 20% 作为高光螺旋灯带
-      const angle = isRibbon
-        ? progress * Math.PI * 16
-        : Math.random() * Math.PI * 2;
-      const radiusFactor = isRibbon
-        ? progress * 1.04
-        : progress * (0.25 + Math.random() * 0.78);
-
+    for (let i = 0; i < 1200; i++) {
+      const progress = Math.pow(i / 1200, 0.88);
+      const isRibbon = i % 5 === 0;
+      const angle = isRibbon ? progress * Math.PI * 16 : Math.random() * Math.PI * 2;
+      const radiusFactor = isRibbon ? progress * 1.03 : progress * (0.2 + Math.random() * 0.8);
       particles.push({
         type: "tree",
         progress,
         angle,
         radiusFactor,
-        size: isRibbon ? Math.random() * 2.4 + 1.8 : Math.random() * 2.2 + 1.0,
-        color: isRibbon
-          ? (i % 10 === 0 ? "#ffd166" : "#ff5d8f")
-          : leafColors[Math.floor(Math.random() * leafColors.length)],
-        blinkOffset: Math.random() * Math.PI * 2
+        size: isRibbon ? 3.2 : 2.1,
+        color: isRibbon ? "#ffd166" : palette[i % palette.length],
+        phase: Math.random() * 6.28
       });
     }
 
-    // 2. 树干粒子
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 100; i++) {
       particles.push({
         type: "trunk",
         progress: Math.random(),
         angle: Math.random() * Math.PI * 2,
-        radiusFactor: 0.14 + Math.random() * 0.06,
-        size: Math.random() * 2.2 + 1.2,
-        color: Math.random() > 0.3 ? "#8d5524" : "#c68642",
-        blinkOffset: Math.random() * Math.PI * 2
+        radiusFactor: 0.14 + Math.random() * 0.05,
+        size: 2.2,
+        color: "#b07238",
+        phase: Math.random() * 6.28
       });
     }
 
-    // 3. 飘雪
-    const snows = Array.from({ length: 130 }, () => ({
+    const snows = Array.from({ length: 110 }, () => ({
       x: Math.random() * w,
       y: Math.random() * h,
-      r: Math.random() * 2.4 + 0.8,
-      speedY: Math.random() * 1.1 + 0.4,
-      drift: Math.random() * 0.6 - 0.3
+      r: Math.random() * 2.2 + 0.8,
+      vy: Math.random() * 1.1 + 0.4,
+      vx: Math.random() * 0.6 - 0.3
     }));
 
-    // 4. 点击烟花粒子
     const sparks = [];
-    function spawnSparks(x, y) {
-      const sparkColors = ["#ffe066", "#ff6b6b", "#4ecdc4", "#ff9f1c", "#ffffff"];
-      for (let i = 0; i < 36; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const speed = Math.random() * 4.5 + 1.2;
-        sparks.push({
-          x, y,
-          vx: Math.cos(a) * speed,
-          vy: Math.sin(a) * speed - 1,
-          life: 1,
-          color: sparkColors[Math.floor(Math.random() * sparkColors.length)],
-          size: Math.random() * 2.5 + 1.5
-        });
-      }
-    }
-
-    // 交互控制
     let rot = 0;
-    let rotSpeed = 0.012;
+    let speed = 0.012;
     let lastX = null;
 
     window.addEventListener("pointerdown", (e) => {
       lastX = e.clientX;
-      spawnSparks(e.clientX, e.clientY);
+      for (let i = 0; i < 28; i++) {
+        const a = Math.random() * 6.28;
+        const v = Math.random() * 4 + 1;
+        sparks.push({
+          x: e.clientX,
+          y: e.clientY,
+          vx: Math.cos(a) * v,
+          vy: Math.sin(a) * v - 1,
+          life: 1,
+          color: palette[i % palette.length]
+        });
+      }
     });
+
     window.addEventListener("pointermove", (e) => {
       if (lastX !== null) {
-        const dx = e.clientX - lastX;
-        rotSpeed = Math.max(-0.08, Math.min(0.08, dx * 0.0025));
+        speed = Math.max(-0.07, Math.min(0.07, (e.clientX - lastX) * 0.0025));
         lastX = e.clientX;
       }
     });
+
     window.addEventListener("pointerup", () => { lastX = null; });
 
-    function drawStar(cx, cy, spikes, outerR, innerR, t) {
-      const pulse = 1 + 0.12 * Math.sin(t * 0.005);
+    function drawStar(cx, cy, rOuter, rInner) {
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.scale(pulse, pulse);
-
-      // 外层柔光
-      const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, outerR * 2.6);
-      grad.addColorStop(0, "rgba(255, 235, 130, 0.9)");
-      grad.addColorStop(0.5, "rgba(255, 200, 70, 0.25)");
-      grad.addColorStop(1, "rgba(255, 200, 70, 0)");
-      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(0, 0, outerR * 2.6, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 五角星主体
-      let step = Math.PI / spikes;
-      ctx.beginPath();
-      for (let i = 0; i < 2 * spikes; i++) {
-        let r = i % 2 === 0 ? outerR : innerR;
-        let a = i * step - Math.PI / 2;
-        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-      }
-      ctx.closePath();
-      ctx.fillStyle = "#fff3b0";
-      ctx.shadowColor = "#ffd166";
-      ctx.shadowBlur = 20;
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function animate(t) {
-      ctx.clearRect(0, 0, w, h);
-
-      // 旋转速度逐渐回归平稳
-      rot += rotSpeed;
-      rotSpeed += (0.012 - rotSpeed) * 0.03;
-
-      const treeHeight = Math.min(h * 0.52, 430);
-      const trunkHeight = treeHeight * 0.14;
-      const maxRadius = Math.min(w * 0.34, 195);
-      const topY = h * 0.15;
-      const bottomY = topY + treeHeight + trunkHeight;
-
-      // 地面光晕底座
-      const baseGrad = ctx.createRadialGradient(w / 2, bottomY, 5, w / 2, bottomY, maxRadius * 1.15);
-      baseGrad.addColorStop(0, "rgba(255, 215, 110, 0.22)");
-      baseGrad.addColorStop(0.6, "rgba(76, 201, 240, 0.08)");
-      baseGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = baseGrad;
-      ctx.beginPath();
-      ctx.ellipse(w / 2, bottomY, maxRadius * 1.15, maxRadius * 0.28, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 树顶星星
-      drawStar(w / 2, topY - 14, 5, 17, 7.5, t);
-
-      // 3D 投影排序
-      const projected = particles.map(p => {
-        const a = p.angle + rot;
-        const r = p.radiusFactor * maxRadius;
-        const x3d = Math.cos(a) * r;
-        const z3d = Math.sin(a) * r;
-        const baseY = p.type === "tree"
-          ? topY + p.progress * treeHeight
-          : topY + treeHeight + p.progress * trunkHeight;
-        const y2d = baseY + z3d * 0.16;
-        const scale = (z3d + maxRadius * 1.7) / (maxRadius * 2.7);
-        return { ...p, x: w / 2 + x3d, y: y2d, z: z3d, scale };
-      }).sort((a, b) => a.z - b.z);
-
-      for (const p of projected) {
-        const alpha =
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? rOuter :
